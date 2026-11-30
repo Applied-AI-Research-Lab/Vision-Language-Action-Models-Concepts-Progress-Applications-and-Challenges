@@ -5,8 +5,28 @@ import os
 # Disable string interpolation to avoid errors with unquoted abbreviations like ICCV
 parser = bibtexparser.bparser.BibTexParser(interpolate_strings=False)
 
-with open('paper/example.bib', 'r') as f:
+with open('../vla_review_refs.bib', 'r') as f:
     bib_database = bibtexparser.load(f, parser=parser)
+
+def clean_title(title):
+    # Strip enclosing brace groups (e.g. {{CLIPort}: What ...} -> CLIPort: What ...),
+    # then remove remaining capitalization-protection braces.
+    title = title.strip()
+    while title.startswith('{') and title.endswith('}'):
+        depth = 0
+        matched = False
+        for i, ch in enumerate(title):
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+                if depth == 0:
+                    matched = i == len(title) - 1
+                    break
+        if not matched:
+            break
+        title = title[1:-1].strip()
+    return title.replace('{', '').replace('}', '')
 
 # Group entries by year
 years = {}
@@ -23,7 +43,7 @@ for year, entries in sorted(years.items(), reverse=True):
         f.write(f'# Paper List {year}\n\n')
         f.write('### Follow-up Papers\n\n')
         for entry in entries:
-            title = entry.get('title', 'Unknown Title').strip('{}')
+            title = clean_title(entry.get('title', 'Unknown Title'))
             authors = entry.get('author', 'Unknown Authors').replace(' and ', ', ')
             journal = entry.get('journal', entry.get('booktitle', 'Unknown Venue'))
             year_pub = entry.get('year', 'Unknown Year')
